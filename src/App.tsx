@@ -1,21 +1,10 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import gsap from 'gsap';
-import {ScrollTrigger} from 'gsap/ScrollTrigger';
-import {useGSAP} from '@gsap/react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
-import * as THREE from 'three';
-import NET from 'vanta/dist/vanta.net.min';
-import {aboutDescription, aboutMe, experience, flipBio, heroTagline, nav, person, photos, projects, socials, techStack} from './content';
-import {useFitHeadline, useScrollReveal, useTheme, useTilt} from './hooks';
+import {aboutDescription, aboutMe, experience, heroTagline, nav, person, photos, projects, socials, techStack} from './content';
+import {useScrollReveal, useTheme} from './hooks';
 
-gsap.registerPlugin(ScrollTrigger);
-
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/* ================================================================== */
-/*  SVG Icons                                                          */
-/* ================================================================== */
+/* ================================================================ */
+/*  SVG Icons                                                        */
+/* ================================================================ */
 
 const GithubIcon = ({className = 'size-4'}: {className?: string}) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -32,14 +21,14 @@ const EmailIcon = ({className = 'size-4'}: {className?: string}) => (
     <rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 4L12 13 2 4" />
   </svg>
 );
-const ChevronDown = ({className = 'size-5'}: {className?: string}) => (
-  <svg className={className} viewBox="0 0 20 20" fill="currentColor">
-    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
-  </svg>
-);
 const ExternalIcon = ({className = 'size-3.5'}: {className?: string}) => (
   <svg className={className} viewBox="0 0 20 20" fill="currentColor">
     <path fillRule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5zm7.25-.182a.75.75 0 01.75-.75h3.5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0V6.56l-5.22 5.22a.75.75 0 11-1.06-1.06l5.22-5.22h-2.19a.75.75 0 01-.75-.75z" clipRule="evenodd" />
+  </svg>
+);
+const ArrowDown = () => (
+  <svg className="size-5" viewBox="0 0 20 20" fill="currentColor">
+    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
   </svg>
 );
 const SocialIcon = ({icon, className}: {icon: string; className?: string}) => {
@@ -48,101 +37,54 @@ const SocialIcon = ({icon, className}: {icon: string; className?: string}) => {
   return <EmailIcon className={className} />;
 };
 
-/* ================================================================== */
-/*  Vanta.js animated hero background                                  */
-/* ================================================================== */
+/* ================================================================ */
+/*  Cursor Glow                                                      */
+/* ================================================================ */
 
-function VantaHero({dark}: {dark: boolean}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const effectRef = useRef<ReturnType<typeof NET> | null>(null);
-
+function useCursorGlow() {
   useEffect(() => {
-    if (!ref.current || prefersReducedMotion()) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (window.innerWidth < 768) return;
 
-    const el = ref.current;
-    el.innerHTML = '';
-    try {
-      effectRef.current = NET({
-        el,
-        THREE,
-        mouseControls: true,
-        touchControls: false,
-        color: dark ? 0x9CAF88 : 0x722F37,
-        backgroundColor: dark ? 0x2C2C2C : 0xE8DCC6,
-        points: 8,
-        maxDistance: 22,
-        spacing: 18,
-        showDots: false,
-      });
-    } catch { /* Vanta init can fail in Strict Mode remount */ }
+    const glow = document.createElement('div');
+    glow.className = 'cursor-glow';
+    document.body.appendChild(glow);
 
+    const onMove = (e: MouseEvent) => {
+      glow.style.left = `${e.clientX}px`;
+      glow.style.top = `${e.clientY}px`;
+    };
+    window.addEventListener('mousemove', onMove, {passive: true});
     return () => {
-      effectRef.current?.destroy();
-      effectRef.current = null;
+      window.removeEventListener('mousemove', onMove);
+      glow.remove();
     };
-  }, [dark]);
-
-  return <div ref={ref} className="vanta-bg" />;
-}
-
-/* ================================================================== */
-/*  Click Spark effect                                                 */
-/* ================================================================== */
-
-function useClickSpark() {
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-
-    const handler = (e: MouseEvent) => {
-      const count = 8;
-      for (let i = 0; i < count; i++) {
-        const spark = document.createElement('div');
-        spark.className = 'click-spark';
-        spark.style.left = `${e.clientX}px`;
-        spark.style.top = `${e.clientY}px`;
-        const angle = (360 / count) * i + Math.random() * 30;
-        const distance = 25 + Math.random() * 35;
-        spark.style.setProperty('--dx', `${Math.cos(angle * Math.PI / 180) * distance}px`);
-        spark.style.setProperty('--dy', `${Math.sin(angle * Math.PI / 180) * distance}px`);
-        document.body.appendChild(spark);
-        spark.addEventListener('animationend', () => spark.remove());
-      }
-    };
-
-    window.addEventListener('click', handler);
-    return () => window.removeEventListener('click', handler);
   }, []);
 }
 
-/* ================================================================== */
-/*  Intro Loader (split screen)                                        */
-/* ================================================================== */
+/* ================================================================ */
+/*  Intro Loader                                                     */
+/* ================================================================ */
 
-function IntroLoader({done, hidden}: {done: boolean; hidden: boolean}) {
-  if (hidden) return null;
+function IntroLoader({done}: {done: boolean}) {
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   return (
     <div className={`intro-loader ${done ? 'done' : ''}`} aria-hidden="true">
-      <div className="split-half split-left">
-        <span className="loader-text">Hi</span>
-      </div>
-      <div className="split-half split-right">
-        <span className="loader-text">ra</span>
-      </div>
+      <span className="intro-text text-gradient">H.</span>
     </div>
   );
 }
 
-/* ================================================================== */
-/*  Glossy Floating Navbar                                             */
-/* ================================================================== */
+/* ================================================================ */
+/*  Navbar                                                           */
+/* ================================================================ */
 
-function StickyNav({dark, onToggle}: {dark: boolean; onToggle: () => void}) {
+function Navbar({dark, onToggle}: {dark: boolean; onToggle: () => void}) {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState('');
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, {passive: true});
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -150,76 +92,40 @@ function StickyNav({dark, onToggle}: {dark: boolean; onToggle: () => void}) {
   useEffect(() => {
     const sections = nav.map((n) => document.querySelector(n.href));
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => { if (e.isIntersecting) setActive('#' + e.target.id); });
-      },
-      {threshold: 0.2, rootMargin: '-80px 0px -40% 0px'},
+      (entries) => { entries.forEach((e) => { if (e.isIntersecting) setActive('#' + e.target.id); }); },
+      {threshold: 0.15, rootMargin: '-80px 0px -40% 0px'},
     );
     sections.forEach((s) => s && observer.observe(s));
     return () => observer.disconnect();
   }, []);
 
   return (
-    <header className={`sticky-nav ${scrolled ? 'scrolled' : ''}`}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-4 md:px-6">
-        <a href="#" className="hidden items-center gap-2.5 font-cursive text-[17px] font-semibold sm:flex">
-          <span className="relative size-8 overflow-hidden rounded-full bg-disc ring-2 ring-disc/30">
-            <img src={photos.headshot} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          </span>
-          <span className="hidden lg:inline">{person.fullName}</span>
+    <header className={`nav-float ${scrolled ? 'scrolled' : ''}`}>
+      <div className="flex items-center gap-1">
+        <a href="#" className="nav-link font-bold text-[var(--ink)]" style={{letterSpacing: '-0.02em'}}>
+          H<span className="text-[var(--accent)]">.</span>
         </a>
-
-        <nav className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto sm:gap-1">
+        <div className="hidden sm:flex items-center gap-0.5">
           {nav.map((n) => (
-            <a
-              key={n.href}
-              href={n.href}
-              className={`btn-glossy shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 font-sans text-[10.5px] font-semibold uppercase tracking-normal md:px-3 md:text-[11px] lg:px-4 lg:py-2 lg:text-[12px] lg:tracking-wider ${
-                active === n.href ? 'text-disc' : 'text-mute hover:text-ink'
-              }`}
-            >
+            <a key={n.href} href={n.href}
+              className={`nav-link ${active === n.href ? 'active' : ''}`}>
               {'short' in n ? (
-                <>
-                  <span className="sm:hidden">{n.short}</span>
-                  <span className="hidden sm:inline">{n.label}</span>
-                </>
+                <><span className="md:hidden">{n.short}</span><span className="hidden md:inline">{n.label}</span></>
               ) : n.label}
             </a>
           ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <a
-            href={person.resumeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-glossy-filled hidden rounded-full px-4 py-2 font-sans text-[12px] font-semibold uppercase tracking-wider md:inline-flex"
-          >
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer"
+            className="hidden md:inline-flex nav-link !bg-[var(--accent)] !text-white !font-semibold text-[12px]">
             Resume
           </a>
-          {socials.map((s) => (
-            <a
-              key={s.label}
-              href={s.href}
-              target={s.icon === 'email' ? undefined : '_blank'}
-              rel="noopener noreferrer"
-              className="btn-glossy hidden size-8 items-center justify-center rounded-full lg:flex"
-              aria-label={s.label}
-            >
-              <SocialIcon icon={s.icon} />
-            </a>
-          ))}
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-pressed={dark}
-            aria-label="Dark mode"
-            className="btn-glossy flex size-8 items-center justify-center rounded-full text-[14px]"
-          >
+          <button type="button" onClick={onToggle} aria-pressed={dark} aria-label="Toggle theme"
+            className="nav-link flex items-center justify-center !p-2">
             {dark ? (
-              <svg className="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
-            ) : (
               <svg className="size-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" /></svg>
+            ) : (
+              <svg className="size-4" viewBox="0 0 20 20" fill="currentColor"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
             )}
           </button>
         </div>
@@ -228,128 +134,152 @@ function StickyNav({dark, onToggle}: {dark: boolean; onToggle: () => void}) {
   );
 }
 
-/* ================================================================== */
-/*  Flip-card Photo                                                    */
-/* ================================================================== */
+/* ================================================================ */
+/*  Hero Section                                                     */
+/* ================================================================ */
 
-function FlipPhoto() {
-  const {ref} = useTilt<HTMLDivElement>();
-  const [flipped, setFlipped] = useState(false);
-
+function HeroSection() {
   return (
-    <div ref={ref} className="photo-stage relative mx-auto w-full max-w-[400px]">
-      <div className="disc-glow" />
-      <div
-        className={`flip-container aspect-square ${flipped ? 'flipped' : ''}`}
-        onClick={() => setFlipped((f) => !f)}
-      >
-        <div className="flip-card">
-          <div className="flip-front">
-            <div className="absolute inset-0 rounded-full bg-disc shadow-[0_0_80px_var(--glow)]" />
-            <img
-              src={photos.headshot}
-              alt={person.fullName}
-              className="relative z-10 h-full w-full rounded-full object-cover drop-shadow-2xl"
-              draggable={false}
-            />
-          </div>
-          <div className="flip-back glossy-curve !rounded-full">
-            <div className="relative z-10 space-y-2">
-              <p className="font-cursive text-[clamp(16px,1.8vw,22px)] font-bold leading-snug">{heroTagline}</p>
-              {flipBio.map((line, i) => (
-                <p key={i} className="text-[clamp(11px,1.1vw,13px)] leading-relaxed text-mute">{line}</p>
-              ))}
-            </div>
-          </div>
+    <section className="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 text-center pt-20">
+      <div className="reveal mb-6 flex items-center gap-3">
+        <span className="size-12 overflow-hidden rounded-full ring-2 ring-[var(--accent)]/30">
+          <img src={photos.headshot} alt="" className="h-full w-full object-cover" />
+        </span>
+        <div className="text-left">
+          <p className="text-sm font-medium">{person.fullName}</p>
+          <p className="text-xs text-[var(--mute)]">{person.handle}</p>
         </div>
       </div>
-      <p className={`hint absolute bottom-[-8%] left-1/2 -translate-x-1/2 font-cursive text-[14px] italic text-mute transition-opacity ${flipped ? 'opacity-0' : ''}`}>
-        click to flip
+
+      <h1 className="reveal font-display text-[clamp(36px,8vw,80px)] font-bold leading-[1.05] tracking-tight mb-4"
+        style={{transitionDelay: '0.1s'}}>
+        <span className="block">Hey, I'm </span>
+        <span className="text-gradient">{person.name}</span>
+      </h1>
+
+      <p className="reveal text-lg md:text-xl text-[var(--mute)] max-w-xl mb-8"
+        style={{transitionDelay: '0.2s'}}>
+        {heroTagline}
       </p>
-    </div>
+
+      <div className="reveal flex flex-wrap items-center justify-center gap-3 mb-12"
+        style={{transitionDelay: '0.3s'}}>
+        {socials.map((s) => (
+          <a key={s.label} href={s.href} target={s.icon === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] border border-[var(--line)] px-4 py-2.5 text-sm font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:border-[var(--accent)]/30 transition-all">
+            <SocialIcon icon={s.icon} className="size-4" />
+            {s.label}
+          </a>
+        ))}
+        <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer"
+          className="md:hidden inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white">
+          Resume
+        </a>
+      </div>
+
+      <a href="#about" className="reveal animate-bounce text-[var(--mute)]" style={{transitionDelay: '0.4s'}}>
+        <svg className="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+        </svg>
+      </a>
+    </section>
   );
 }
 
-/* ================================================================== */
-/*  About Me                                                           */
-/* ================================================================== */
+/* ================================================================ */
+/*  Bento Grid — About Section                                       */
+/* ================================================================ */
 
-function AboutSection() {
-  const [openTab, setOpenTab] = useState<string | null>('education');
-  const tabs = [
-    {key: 'education', label: 'Education'},
-    {key: 'achievements', label: 'Achievements'},
-    {key: 'certifications', label: 'Certifications'},
-  ];
+function BentoAbout() {
+  const [openTab, setOpenTab] = useState<string | null>(null);
 
   return (
-    <section id="about" className="px-[clamp(16px,2.4vw,36px)] py-[clamp(40px,8vh,80px)]">
-      <h2 className="fade-up mb-2 text-center font-cursive text-[clamp(28px,3.5vw,48px)] font-bold">
-        About <span className="gradient-text italic">Me</span>
+    <section id="about" className="relative z-10 max-w-6xl mx-auto px-6 py-24">
+      <h2 className="reveal font-display text-[clamp(28px,4vw,48px)] font-bold mb-3">
+        About <span className="text-gradient">Me</span>
       </h2>
+      <p className="reveal text-[var(--mute)] text-sm mb-10 max-w-xl" style={{transitionDelay: '0.05s'}}>
+        A snapshot of who I am and what I've been up to
+      </p>
 
-      <div className="blur-in mx-auto mb-8 max-w-2xl space-y-3 text-center">
-        {aboutDescription.map((p, i) => (
-          <p key={i} className="text-[15px] leading-relaxed text-mute">{p}</p>
-        ))}
-      </div>
-
-      <div className="scale-in glossy-curve mx-auto max-w-3xl p-6 md:p-8">
-        <div className="mb-6 flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setOpenTab(openTab === tab.key ? null : tab.key)}
-              className={`rounded-full px-5 py-2.5 font-sans text-[13px] font-semibold uppercase tracking-wider transition-all ${
-                openTab === tab.key ? 'btn-glossy-filled' : 'btn-glossy text-mute hover:text-ink'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={`section-panel ${openTab === 'education' ? 'open' : ''}`}>
-          <div className="section-inner">
-            <div className="space-y-4 pb-2">
-              {aboutMe.education.map((edu) => (
-                <div key={edu.degree} className="glass rounded-2xl p-4 transition-transform hover:scale-[1.01]">
-                  <p className="font-cursive text-[17px] font-semibold">{edu.degree}</p>
-                  <p className="text-[14px] text-mute">{edu.school}</p>
-                  <p className="font-sans text-[12px] font-medium uppercase tracking-wider text-disc">{edu.year}</p>
-                </div>
-              ))}
-            </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Bio card — wide */}
+        <div className="reveal bento-card md:col-span-2" style={{'--i': 0} as React.CSSProperties}>
+          <div className="card-glow" />
+          <div className="space-y-3">
+            {aboutDescription.map((p, i) => (
+              <p key={i} className="text-[15px] leading-relaxed text-[var(--mute)]">{p}</p>
+            ))}
           </div>
         </div>
 
-        <div className={`section-panel ${openTab === 'achievements' ? 'open' : ''}`}>
-          <div className="section-inner">
-            <div className="space-y-3 pb-2">
-              {aboutMe.achievements.map((a) => (
-                <div key={a} className="glass flex items-start gap-3 rounded-2xl p-4 transition-transform hover:scale-[1.01]">
-                  <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-sun/20 text-sun text-[12px]">
-                    <svg className="size-3.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                  </span>
-                  <p className="text-[15px]">{a}</p>
-                </div>
-              ))}
-            </div>
+        {/* Photo card */}
+        <div className="reveal bento-card flex items-center justify-center !p-0 overflow-hidden min-h-[250px]"
+          style={{'--i': 1} as React.CSSProperties}>
+          <div className="card-glow" />
+          <img src={photos.headshot} alt={person.fullName}
+            className="h-full w-full object-cover" />
+        </div>
+
+        {/* Education */}
+        <div className="reveal bento-card" style={{'--i': 2} as React.CSSProperties}>
+          <div className="card-glow" />
+          <h3 className="font-display text-xs font-semibold uppercase tracking-widest text-[var(--accent)] mb-4">Education</h3>
+          <div className="space-y-3">
+            {aboutMe.education.map((edu) => (
+              <div key={edu.degree}>
+                <p className="font-medium text-[15px]">{edu.degree}</p>
+                <p className="text-[13px] text-[var(--mute)]">{edu.school}</p>
+                <p className="text-[12px] text-[var(--accent)] font-mono">{edu.year}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className={`section-panel ${openTab === 'certifications' ? 'open' : ''}`}>
-          <div className="section-inner">
-            <div className="space-y-3 pb-2">
-              {aboutMe.certifications.map((c) => (
-                <div key={c} className="glass flex items-start gap-3 rounded-2xl p-4 transition-transform hover:scale-[1.01]">
-                  <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-disc/20 text-disc text-[12px]">
-                    <svg className="size-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" /></svg>
-                  </span>
-                  <p className="text-[15px]">{c}</p>
-                </div>
-              ))}
+        {/* Stats */}
+        <div className="reveal bento-card" style={{'--i': 3} as React.CSSProperties}>
+          <div className="card-glow" />
+          <h3 className="font-display text-xs font-semibold uppercase tracking-widest text-[var(--accent)] mb-4">Numbers</h3>
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              {num: '12', label: 'Projects'},
+              {num: '4', label: 'Internships'},
+              {num: '25+', label: 'Repositories'},
+              {num: '98', label: 'GCP Badges'},
+            ].map((s) => (
+              <div key={s.label}>
+                <p className="text-3xl font-bold font-display text-gradient">{s.num}</p>
+                <p className="text-xs text-[var(--mute)] mt-1">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Achievements — wide */}
+        <div className="reveal bento-card md:col-span-1 cursor-pointer"
+          style={{'--i': 4} as React.CSSProperties}
+          onClick={() => setOpenTab(openTab === 'achievements' ? null : 'achievements')}>
+          <div className="card-glow" />
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-display text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+              Achievements
+            </h3>
+            <span className={`text-[var(--mute)] transition-transform duration-300 ${openTab === 'achievements' ? 'rotate-180' : ''}`}>
+              <ArrowDown />
+            </span>
+          </div>
+          <p className="text-[15px] font-medium mb-1">{aboutMe.achievements[0]}</p>
+          <p className="text-[13px] text-[var(--mute)]">+{aboutMe.achievements.length - 1} more</p>
+          <div className={`expand-panel ${openTab === 'achievements' ? 'open' : ''}`}>
+            <div className="expand-inner">
+              <div className="mt-3 space-y-2 border-t border-[var(--line)] pt-3">
+                {aboutMe.achievements.slice(1).map((a) => (
+                  <div key={a} className="flex items-start gap-2">
+                    <span className="mt-1 size-1.5 rounded-full bg-[var(--accent)] shrink-0" />
+                    <p className="text-[13px] text-[var(--mute)]">{a}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -358,45 +288,88 @@ function AboutSection() {
   );
 }
 
-/* ================================================================== */
-/*  Project Card with spotlight effect                                 */
-/* ================================================================== */
+/* ================================================================ */
+/*  Experience Section                                               */
+/* ================================================================ */
 
-function ProjectCard({project, isOpen, onToggle}: {
+function ExperienceSection() {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+
+  return (
+    <section className="relative z-10 max-w-6xl mx-auto px-6 py-24">
+      <h2 className="reveal font-display text-[clamp(28px,4vw,48px)] font-bold mb-3">
+        Work <span className="text-gradient">Experience</span>
+      </h2>
+      <p className="reveal text-[var(--mute)] text-sm mb-10 max-w-xl" style={{transitionDelay: '0.05s'}}>
+        Where I've built things and learned from the best
+      </p>
+
+      <div className="relative pl-8 md:pl-10">
+        <div className="timeline-line" />
+        <div className="space-y-6">
+          {experience.map((exp, i) => (
+            <div key={exp.role} className="reveal relative cursor-pointer"
+              style={{'--i': i} as React.CSSProperties}
+              onClick={() => setOpenIdx(openIdx === i ? null : i)}>
+              <div className="absolute left-[-25px] md:left-[-27px] top-1">
+                <div className="timeline-dot" />
+              </div>
+              <div className="bento-card">
+                <div className="card-glow" />
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-[16px] font-bold">{exp.role}</h3>
+                    <p className="text-[13px] text-[var(--mute)] mt-0.5">{exp.org}</p>
+                    <p className="text-[12px] text-[var(--accent)] font-mono mt-1">{exp.period}</p>
+                  </div>
+                  <span className={`text-[var(--mute)] transition-transform duration-300 shrink-0 ${openIdx === i ? 'rotate-180' : ''}`}>
+                    <ArrowDown />
+                  </span>
+                </div>
+                <div className={`expand-panel ${openIdx === i ? 'open' : ''}`}>
+                  <div className="expand-inner">
+                    <p className="mt-3 text-[13px] leading-relaxed text-[var(--mute)] border-t border-[var(--line)] pt-3">
+                      {exp.detail}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================================================================ */
+/*  Projects Section                                                 */
+/* ================================================================ */
+
+function ProjectCard({project, isOpen, onToggle, index}: {
   project: (typeof projects)[0];
   isOpen: boolean;
   onToggle: () => void;
+  index: number;
 }) {
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-  };
-
   return (
-    <div
-      className={`project-card spotlight-card glossy-curve p-5 md:p-6 ${isOpen ? 'selected' : ''}`}
-      onClick={onToggle}
-      onMouseMove={handleMouseMove}
-    >
-      <div className="card-stripe" style={{background: project.color}} />
-      <div className="relative z-10">
-        <div className="mb-1 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="size-3 rounded-full" style={{background: project.color, boxShadow: `0 0 12px ${project.color}`}} />
-            <h3 className="font-cursive text-[1.15em] font-bold">{project.name}</h3>
-          </div>
-          <ChevronDown className={`size-5 text-mute transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+    <div className={`reveal project-card ${isOpen ? 'expanded' : ''}`}
+      style={{'--i': index} as React.CSSProperties}
+      onClick={onToggle}>
+      <div className="color-bar" style={{background: project.color}} />
+      <div className="p-5">
+        <div className="flex items-center gap-2.5 mb-2">
+          <span className="size-2.5 rounded-full" style={{background: project.color, boxShadow: `0 0 10px ${project.color}`}} />
+          <h3 className="font-display text-[15px] font-bold">{project.name}</h3>
         </div>
-        <p className="mb-1 font-sans text-[11px] font-medium uppercase tracking-widest text-mute">{project.tagline}</p>
-        <p className="mb-3 text-[13.5px] leading-relaxed text-mute">{project.desc}</p>
-
+        <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--mute)] mb-2">{project.tagline}</p>
+        <p className="text-[13px] leading-relaxed text-[var(--mute)] mb-3">{project.desc}</p>
         <div className="flex flex-wrap gap-1.5">
           {project.stack.slice(0, 3).map((t) => (
-            <span key={t} className="rounded-full border border-line bg-field/50 px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-wider text-mute">{t}</span>
+            <span key={t} className="rounded-full bg-[rgba(255,255,255,0.05)] border border-[var(--line)] px-2 py-0.5 text-[10px] font-medium text-[var(--mute)]">{t}</span>
           ))}
           {project.stack.length > 3 && (
-            <span className="rounded-full border border-line bg-field/50 px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-wider text-mute">+{project.stack.length - 3}</span>
+            <span className="rounded-full bg-[rgba(255,255,255,0.05)] border border-[var(--line)] px-2 py-0.5 text-[10px] font-medium text-[var(--mute)]">+{project.stack.length - 3}</span>
           )}
         </div>
       </div>
@@ -406,117 +379,130 @@ function ProjectCard({project, isOpen, onToggle}: {
 
 function ProjectDetail({project}: {project: (typeof projects)[0]}) {
   return (
-    <div className="glossy-curve p-6 md:p-8">
-      <div className="flex items-center gap-3 mb-3">
+    <div className="bento-card">
+      <div className="card-glow" />
+      <div className="flex items-center gap-3 mb-4">
         <span className="size-4 rounded-full" style={{background: project.color, boxShadow: `0 0 16px ${project.color}`}} />
-        <h3 className="font-cursive text-[1.4em] font-bold">{project.name}</h3>
-        <span className="font-sans text-[11px] font-medium uppercase tracking-widest text-mute">{project.tagline}</span>
+        <h3 className="font-display text-xl font-bold">{project.name}</h3>
+        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--mute)]">{project.tagline}</span>
       </div>
-      <p className="mb-4 text-[14px] leading-relaxed" style={{color: 'var(--ink)', opacity: 0.85}}>{project.detail}</p>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <a href={project.github} target="_blank" rel="noopener noreferrer"
-          className="btn-glossy inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-sans text-[12px] font-semibold uppercase tracking-wider">
-          <GithubIcon className="size-3.5" /> Source Code
-        </a>
+      <p className="text-[14px] leading-relaxed text-[var(--mute)] mb-5">{project.detail}</p>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {project.github && (
+          <a href={project.github} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] border border-[var(--line)] px-4 py-2 text-[12px] font-medium hover:border-[var(--accent)]/30 transition-all"
+            onClick={(e) => e.stopPropagation()}>
+            <GithubIcon className="size-3.5" /> Source Code
+          </a>
+        )}
         {'live' in project && project.live && (
           <a href={project.live} target="_blank" rel="noopener noreferrer"
-            className="btn-glossy-filled inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-sans text-[12px] font-semibold uppercase tracking-wider">
-            <ExternalIcon /> Live Demo
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:opacity-90"
+            onClick={(e) => e.stopPropagation()}>
+            <ExternalIcon className="size-3" /> Live Demo
           </a>
         )}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {project.stack.map((t) => (
-          <span key={t} className="rounded-full border border-line bg-field/50 px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-wider text-mute">{t}</span>
+          <span key={t} className="tech-pill !py-1 !px-3 !text-[11px]">{t}</span>
         ))}
       </div>
     </div>
   );
 }
 
-/* ================================================================== */
-/*  Experience (expandable)                                            */
-/* ================================================================== */
+function ProjectsSection() {
+  const [openProject, setOpenProject] = useState<number | null>(null);
 
-function ExperienceSection() {
-  const [openIdx, setOpenIdx] = useState<number | null>(null);
   return (
-    <div className="w-full space-y-4">
-      <h2 className="font-sans text-micro font-medium uppercase text-mute">Experience</h2>
-      {experience.map((exp, i) => (
-        <div key={exp.role} className="glass cursor-pointer rounded-2xl p-4 transition-all hover:scale-[1.01]"
-          onClick={() => setOpenIdx(openIdx === i ? null : i)}>
-          <div className="flex items-center justify-between">
-            <p className="font-cursive text-[16px] font-bold">{exp.role}</p>
-            <ChevronDown className={`size-4 text-mute transition-transform duration-300 ${openIdx === i ? 'rotate-180' : ''}`} />
-          </div>
-          <p className="text-[13px] text-mute">{exp.org}</p>
-          <p className="font-sans text-[12px] font-medium uppercase tracking-wider text-disc">{exp.period}</p>
-          <div className={`section-panel ${openIdx === i ? 'open' : ''}`}>
-            <div className="section-inner">
-              <p className="mt-2 border-t border-line pt-3 text-[13px] leading-relaxed text-mute">{exp.detail}</p>
-            </div>
-          </div>
+    <section id="projects" className="relative z-10 max-w-6xl mx-auto px-6 py-24">
+      <h2 className="reveal font-display text-[clamp(28px,4vw,48px)] font-bold mb-3">
+        Featured <span className="text-gradient">Projects</span>
+      </h2>
+      <p className="reveal text-[var(--mute)] text-sm mb-10 max-w-xl" style={{transitionDelay: '0.05s'}}>
+        Click a card to explore the full story and links
+      </p>
+
+      <div className="stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {projects.map((p, i) => (
+          <ProjectCard key={p.name} project={p} isOpen={openProject === i} index={i}
+            onToggle={() => setOpenProject(openProject === i ? null : i)} />
+        ))}
+      </div>
+
+      <div className={`expand-panel mt-4 ${openProject !== null ? 'open' : ''}`}>
+        <div className="expand-inner">
+          {openProject !== null && <ProjectDetail project={projects[openProject]} />}
         </div>
-      ))}
-    </div>
+      </div>
+    </section>
   );
 }
 
-/* ================================================================== */
-/*  Tech Stack — side drawer                                           */
-/* ================================================================== */
+/* ================================================================ */
+/*  Tech Stack Section                                               */
+/* ================================================================ */
 
 function TechStackSection() {
   const [drawerCat, setDrawerCat] = useState<string | null>(null);
   const categories = Object.entries(techStack);
-  const catColors: Record<string, string> = {
-    'Languages': '#722F37',
-    'Frontend': '#3b82f6',
-    'Backend': '#9CAF88',
-    'AI / ML': '#CC7722',
-    'Databases': '#a855f7',
-    'Cloud & DevOps': '#ec4899',
-    'Tools': '#8B6F5E',
+  const catIcons: Record<string, string> = {
+    'Languages': '{ }',
+    'Frontend': '</>',
+    'Backend': '>_',
+    'AI / ML': 'AI',
+    'Databases': 'DB',
+    'Cloud & DevOps': 'CI',
+    'Tools': '#',
   };
 
   return (
-    <section id="tech" className="px-[clamp(16px,2.4vw,36px)] py-[clamp(40px,8vh,80px)]">
-      <h2 className="fade-up mb-2 text-center font-cursive text-[clamp(28px,3.5vw,48px)] font-bold">
-        Tech <span className="gradient-text italic">Stack</span>
+    <section id="tech" className="relative z-10 max-w-6xl mx-auto px-6 py-24">
+      <h2 className="reveal font-display text-[clamp(28px,4vw,48px)] font-bold mb-3">
+        Tech <span className="text-gradient">Stack</span>
       </h2>
-      <p className="fade-up mx-auto mb-8 max-w-xl text-center text-[14px] leading-relaxed text-mute">
-        Click a category to see the tools I work with
+      <p className="reveal text-[var(--mute)] text-sm mb-10 max-w-xl" style={{transitionDelay: '0.05s'}}>
+        Click a category to explore the tools and technologies
       </p>
 
-      <div className="stagger mx-auto grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {categories.map(([cat, techs]) => (
-          <div key={cat} className="fade-up glossy-curve cursor-pointer p-5 transition-all hover:scale-[1.03]"
+      <div className="stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        {categories.map(([cat, techs], i) => (
+          <div key={cat} className="reveal bento-card cursor-pointer text-center"
+            style={{'--i': i} as React.CSSProperties}
             onClick={() => setDrawerCat(cat)}>
-            <div className="relative z-10 flex flex-col items-center gap-2 text-center">
-              <span className="size-3 rounded-full" style={{background: catColors[cat] || 'var(--disc)'}} />
-              <h3 className="font-cursive text-[15px] font-bold">{cat}</h3>
-              <span className="font-sans text-[12px] text-mute">{techs.length} tools</span>
-            </div>
+            <div className="card-glow" />
+            <div className="font-mono text-2xl text-[var(--accent)] mb-2">{catIcons[cat] || '#'}</div>
+            <h3 className="font-display text-[14px] font-bold mb-1">{cat}</h3>
+            <p className="text-[12px] text-[var(--mute)]">{techs.length} tools</p>
           </div>
         ))}
       </div>
 
-      <div className={`drawer-overlay ${drawerCat ? 'open' : ''}`} onClick={() => setDrawerCat(null)} />
+      {/* Marquee of all techs */}
+      <div className="reveal mt-8 overflow-hidden py-4 opacity-40" style={{transitionDelay: '0.3s'}}>
+        <div className="marquee-track">
+          {[...Object.values(techStack).flat(), ...Object.values(techStack).flat()].map((t, i) => (
+            <span key={`${t}-${i}`} className="font-mono text-xs text-[var(--mute)] whitespace-nowrap">{t}</span>
+          ))}
+        </div>
+      </div>
 
+      {/* Side drawer */}
+      <div className={`drawer-overlay ${drawerCat ? 'open' : ''}`} onClick={() => setDrawerCat(null)} />
       <div className={`side-drawer ${drawerCat ? 'open' : ''}`} data-lenis-prevent>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-page/90 px-6 py-4 backdrop-blur">
-          <h3 className="font-cursive text-[20px] font-bold">{drawerCat}</h3>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)]/90 px-6 py-4 backdrop-blur">
+          <h3 className="font-display text-lg font-bold">{drawerCat}</h3>
           <button type="button" onClick={() => setDrawerCat(null)}
-            className="btn-glossy flex size-8 items-center justify-center rounded-full text-[18px]">
+            className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] transition-colors">
             &times;
           </button>
         </div>
-        <div className="space-y-2 p-6">
+        <div className="p-6 space-y-2">
           {drawerCat && techStack[drawerCat]?.map((t) => (
-            <div key={t} className="glass flex items-center gap-3 rounded-2xl p-4 transition-transform hover:scale-[1.01]"
-              style={{borderLeft: `3px solid ${catColors[drawerCat] || 'var(--disc)'}`}}>
-              <span className="font-sans text-[15px] font-medium">{t}</span>
+            <div key={t} className="tech-pill w-full !justify-start">
+              <span className="size-2 rounded-full bg-[var(--accent)]" />
+              {t}
             </div>
           ))}
         </div>
@@ -525,9 +511,49 @@ function TechStackSection() {
   );
 }
 
-/* ================================================================== */
-/*  Contact Section with form                                          */
-/* ================================================================== */
+/* ================================================================ */
+/*  Certifications (collapsible)                                     */
+/* ================================================================ */
+
+function CertificationsSection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="relative z-10 max-w-6xl mx-auto px-6 pb-16">
+      <div className="reveal bento-card cursor-pointer" onClick={() => setOpen(!open)}>
+        <div className="card-glow" />
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+            Certifications
+          </h3>
+          <span className={`text-[var(--mute)] transition-transform duration-300 ${open ? 'rotate-180' : ''}`}>
+            <ArrowDown />
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {aboutMe.certifications.slice(0, 3).map((c) => (
+            <span key={c} className="tech-pill !text-[11px]">{c}</span>
+          ))}
+          {!open && aboutMe.certifications.length > 3 && (
+            <span className="tech-pill !text-[11px]">+{aboutMe.certifications.length - 3} more</span>
+          )}
+        </div>
+        <div className={`expand-panel ${open ? 'open' : ''}`}>
+          <div className="expand-inner">
+            <div className="mt-2 flex flex-wrap gap-2">
+              {aboutMe.certifications.slice(3).map((c) => (
+                <span key={c} className="tech-pill !text-[11px]">{c}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================================================================ */
+/*  Contact Section                                                  */
+/* ================================================================ */
 
 function ContactSection() {
   const [copied, setCopied] = useState(false);
@@ -558,58 +584,60 @@ function ContactSection() {
   };
 
   return (
-    <section id="contact" className="px-[clamp(16px,2.4vw,36px)] py-[clamp(40px,8vh,80px)]">
-      <h2 className="fade-up mb-2 text-center font-cursive text-[clamp(28px,3.5vw,48px)] font-bold">
-        Let's <span className="gradient-text italic">Connect</span>
+    <section id="contact" className="relative z-10 max-w-6xl mx-auto px-6 py-24">
+      <h2 className="reveal font-display text-[clamp(28px,4vw,48px)] font-bold mb-3">
+        Let's <span className="text-gradient">Connect</span>
       </h2>
-      <p className="fade-up mx-auto mb-8 max-w-xl text-center text-[14px] leading-relaxed text-mute">
+      <p className="reveal text-[var(--mute)] text-sm mb-10 max-w-xl" style={{transitionDelay: '0.05s'}}>
         Open to collaborations, internships, freelance projects, and interesting conversations
       </p>
 
-      <div className="scale-in mx-auto grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="glossy-curve p-6 md:p-8">
-          <h3 className="mb-4 font-cursive text-[18px] font-bold">Get in Touch</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="reveal bento-card" style={{'--i': 0} as React.CSSProperties}>
+          <div className="card-glow" />
+          <h3 className="font-display text-lg font-bold mb-5">Get in Touch</h3>
           <div className="space-y-3">
             {socials.map((s) => (
               <a key={s.label} href={s.href} target={s.icon === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
-                className="btn-glossy flex items-center gap-3 rounded-2xl px-5 py-3.5 font-sans text-[14px] font-medium">
+                className="flex items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-sm font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:border-[var(--accent)]/30 transition-all">
                 <SocialIcon icon={s.icon} className="size-5" />
                 {s.label}
               </a>
             ))}
             <button type="button" onClick={copyEmail}
-              className="btn-glossy flex w-full items-center gap-3 rounded-2xl px-5 py-3.5 font-sans text-[14px] font-medium">
+              className="flex w-full items-center gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-sm font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:border-[var(--accent)]/30 transition-all">
               <svg className="size-5" viewBox="0 0 20 20" fill="currentColor"><path d="M8 2a1 1 0 000 2h2a1 1 0 100-2H8z" /><path d="M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" /></svg>
               {copied ? 'Copied!' : 'Copy Email'}
             </button>
             <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer"
-              className="btn-glossy-filled flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-sans text-[14px] font-semibold uppercase tracking-wider">
+              className="flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white transition-all hover:opacity-90">
               <svg className="size-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clipRule="evenodd" /></svg>
               Download Resume
             </a>
           </div>
         </div>
 
-        <div className="glossy-curve p-6 md:p-8">
-          <h3 className="mb-4 font-cursive text-[18px] font-bold">Send a Message</h3>
+        <div className="reveal bento-card" style={{'--i': 1} as React.CSSProperties}>
+          <div className="card-glow" />
+          <h3 className="font-display text-lg font-bold mb-5">Send a Message</h3>
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1 block font-sans text-[12px] font-semibold uppercase tracking-wider text-mute">Name</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-[var(--mute)] mb-1.5">Name</label>
               <input name="name" required placeholder="Your name"
-                className="glass w-full rounded-xl px-4 py-3 font-sans text-[14px] outline-none placeholder:text-mute/50 focus:ring-2 focus:ring-disc/30" />
+                className="w-full rounded-xl bg-[rgba(255,255,255,0.03)] border border-[var(--line)] px-4 py-3 text-sm outline-none placeholder:text-[var(--mute)]/50 focus:border-[var(--accent)]/50 transition-colors" />
             </div>
             <div>
-              <label className="mb-1 block font-sans text-[12px] font-semibold uppercase tracking-wider text-mute">Email</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-[var(--mute)] mb-1.5">Email</label>
               <input name="email" type="email" required placeholder="your@email.com"
-                className="glass w-full rounded-xl px-4 py-3 font-sans text-[14px] outline-none placeholder:text-mute/50 focus:ring-2 focus:ring-disc/30" />
+                className="w-full rounded-xl bg-[rgba(255,255,255,0.03)] border border-[var(--line)] px-4 py-3 text-sm outline-none placeholder:text-[var(--mute)]/50 focus:border-[var(--accent)]/50 transition-colors" />
             </div>
             <div>
-              <label className="mb-1 block font-sans text-[12px] font-semibold uppercase tracking-wider text-mute">Message</label>
-              <textarea name="message" required rows={4} placeholder="Tell me about your project..."
-                className="glass w-full resize-none rounded-xl px-4 py-3 font-sans text-[14px] outline-none placeholder:text-mute/50 focus:ring-2 focus:ring-disc/30" />
+              <label className="block text-xs font-medium uppercase tracking-wider text-[var(--mute)] mb-1.5">Message</label>
+              <textarea name="message" required rows={3} placeholder="Tell me about your project..."
+                className="w-full resize-none rounded-xl bg-[rgba(255,255,255,0.03)] border border-[var(--line)] px-4 py-3 text-sm outline-none placeholder:text-[var(--mute)]/50 focus:border-[var(--accent)]/50 transition-colors" />
             </div>
             <button type="submit"
-              className="btn-glossy-filled w-full rounded-xl px-5 py-3 font-sans text-[14px] font-semibold uppercase tracking-wider">
+              className="w-full rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white transition-all hover:opacity-90">
               {formStatus === 'sent' ? 'Message Sent!' : 'Send Message'}
             </button>
           </form>
@@ -619,28 +647,28 @@ function ContactSection() {
   );
 }
 
-/* ================================================================== */
-/*  Freelancing CTA                                                    */
-/* ================================================================== */
+/* ================================================================ */
+/*  Freelance CTA                                                    */
+/* ================================================================ */
 
 function FreelanceCTA() {
   return (
-    <section className="px-[clamp(16px,2.4vw,36px)] pb-[clamp(40px,8vh,80px)]">
-      <div className="scale-in glossy-curve mx-auto max-w-3xl p-8 text-center md:p-12">
-        <h2 className="mb-3 font-cursive text-[clamp(24px,3vw,36px)] font-bold">
-          Open for <span className="gradient-text italic">Freelancing</span>
+    <section className="relative z-10 max-w-6xl mx-auto px-6 pb-24">
+      <div className="reveal bento-card text-center !py-12 !px-8">
+        <div className="card-glow" />
+        <h2 className="font-display text-[clamp(24px,3vw,36px)] font-bold mb-3">
+          Open for <span className="text-gradient">Freelancing</span>
         </h2>
-        <p className="mx-auto mb-6 max-w-lg text-[15px] leading-relaxed text-mute">
+        <p className="text-[15px] text-[var(--mute)] max-w-lg mx-auto mb-6 leading-relaxed">
           Need a full-stack developer for your next project? I build web apps, AI integrations, dashboards, and more.
-          Let's turn your idea into reality.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a href="mailto:irshad04hira@gmail.com?subject=Freelance%20Inquiry"
-            className="btn-glossy-filled rounded-full px-8 py-3 font-sans text-[14px] font-semibold uppercase tracking-wider">
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white transition-all hover:opacity-90">
             Hire Me
           </a>
           <a href="#contact"
-            className="btn-glossy rounded-full px-8 py-3 font-sans text-[14px] font-semibold uppercase tracking-wider">
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-6 py-3 text-sm font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:border-[var(--accent)]/30 transition-all">
             Get in Touch
           </a>
         </div>
@@ -649,147 +677,49 @@ function FreelanceCTA() {
   );
 }
 
-/* ================================================================== */
-/*  App                                                                */
-/* ================================================================== */
+/* ================================================================ */
+/*  App                                                              */
+/* ================================================================ */
 
 export default function App() {
   const [dark, toggle] = useTheme();
-  const title = useFitHeadline<HTMLHeadingElement>();
-  const [openProject, setOpenProject] = useState<number | null>(null);
-  const appRef = useRef<HTMLDivElement>(null);
   useScrollReveal();
-  useClickSpark();
+  useCursorGlow();
 
   const [loaderDone, setLoaderDone] = useState(false);
-  const [loaderHidden, setLoaderHidden] = useState(false);
 
-  // Intro loader
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    const t1 = setTimeout(() => {
+    const t = setTimeout(() => {
       setLoaderDone(true);
       document.body.style.overflow = '';
-    }, 1800);
-    const t2 = setTimeout(() => setLoaderHidden(true), 3200);
-    return () => { clearTimeout(t1); clearTimeout(t2); document.body.style.overflow = ''; };
+    }, 1200);
+    return () => { clearTimeout(t); document.body.style.overflow = ''; };
   }, []);
-
-  // Lenis smooth scroll + GSAP integration
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const lenis = new Lenis({autoRaf: false, anchors: true});
-    lenis.on('scroll', ScrollTrigger.update);
-    const tickerCb = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tickerCb);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tickerCb);
-      lenis.destroy();
-    };
-  }, []);
-
-  // GSAP hero entrance + ScrollTrigger parallax
-  useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      // Hero entrance after intro loader
-      const tl = gsap.timeline({delay: 2});
-      tl.from('.headline', {y: 80, autoAlpha: 0, duration: 1.2, ease: 'power3.out'})
-        .from('.stage', {scale: 0.85, autoAlpha: 0, duration: 1, ease: 'power3.out'}, '-=0.8')
-        .from('.hero-experience', {y: 40, autoAlpha: 0, duration: 0.8, ease: 'power3.out'}, '-=0.5');
-
-      // Parallax on hero headline
-      gsap.to('.headline', {
-        y: 80,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: 'main',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 1.5,
-        },
-      });
-
-      // Parallax on photo (opposite direction)
-      gsap.to('.stage', {
-        y: -40,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: 'main',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 1.5,
-        },
-      });
-
-      // Project cards stagger on scroll
-      ScrollTrigger.batch('.project-card', {
-        onEnter: (batch) => gsap.from(batch, {
-          y: 60,
-          autoAlpha: 0,
-          stagger: 0.1,
-          duration: 0.8,
-          ease: 'power3.out',
-        }),
-        start: 'top 85%',
-        once: true,
-      });
-    });
-  }, {scope: appRef});
 
   return (
-    <div ref={appRef} className="flex min-h-[100svh] flex-col bg-page text-ink">
-      <IntroLoader done={loaderDone} hidden={loaderHidden} />
-      <StickyNav dark={dark} onToggle={toggle} />
+    <div className="relative min-h-screen">
+      <IntroLoader done={loaderDone} />
 
-      {/* Hero */}
-      <main className="relative isolate flex flex-col px-[clamp(16px,2.4vw,36px)] pt-[clamp(72px,10vh,100px)] text-center">
-        <VantaHero dark={dark} />
+      {/* Background effects */}
+      <div className="mesh-bg">
+        <div className="mesh-orb-3" />
+      </div>
+      <div className="noise-overlay" />
 
-        <h1 ref={title} className="headline hero-animate relative z-0 inline-block text-[21vw] md:whitespace-nowrap">
-          <span className="block md:inline">Hey, I'm </span>
-          <span className="marker">{person.name}</span>
-        </h1>
-
-        <div className="relative grid flex-1 grid-cols-1 items-center gap-x-10 gap-y-8 text-left md:grid-cols-[1fr_1fr] lg:grid-cols-[auto_1fr]">
-          <div className="stage hero-animate relative mx-auto w-[min(80vw,400px)] md:order-1">
-            <FlipPhoto />
-          </div>
-
-          <div className="hero-experience hero-animate relative z-10 flex flex-col gap-6 pb-[clamp(20px,5vh,48px)] md:order-2">
-            <ExperienceSection />
-          </div>
-        </div>
-      </main>
-
-      <AboutSection />
-
-      {/* Projects */}
-      <section id="projects" className="relative z-10 px-[clamp(16px,2.4vw,36px)] py-[clamp(40px,8vh,80px)]">
-        <h2 className="fade-up mb-2 text-center font-cursive text-[clamp(28px,3.5vw,48px)] font-bold">
-          Featured <span className="gradient-text italic">Projects</span>
-        </h2>
-        <p className="fade-up mb-10 text-center text-[14px] text-mute">Click a card to see the full story and links</p>
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p, i) => (
-            <ProjectCard key={p.name} project={p} isOpen={openProject === i} onToggle={() => setOpenProject(openProject === i ? null : i)} />
-          ))}
-        </div>
-        <div className={`detail-panel mx-auto max-w-5xl mt-4 ${openProject !== null ? 'open' : ''}`}>
-          <div className="detail-inner">
-            {openProject !== null && <ProjectDetail project={projects[openProject]} />}
-          </div>
-        </div>
-      </section>
-
+      <Navbar dark={dark} onToggle={toggle} />
+      <HeroSection />
+      <BentoAbout />
+      <ExperienceSection />
+      <ProjectsSection />
       <TechStackSection />
+      <CertificationsSection />
       <ContactSection />
       <FreelanceCTA />
 
-      <footer className="relative z-10 border-t border-line px-[clamp(16px,2.4vw,36px)] py-5 text-center">
-        <p className="font-sans text-[13px] text-mute">
-          Designed & built by <span className="font-cursive font-semibold text-ink">{person.fullName}</span>
+      <footer className="relative z-10 border-t border-[var(--line)] px-6 py-6 text-center">
+        <p className="text-[13px] text-[var(--mute)]">
+          Designed & built by <span className="font-bold text-[var(--ink)]">{person.fullName}</span>
         </p>
       </footer>
     </div>

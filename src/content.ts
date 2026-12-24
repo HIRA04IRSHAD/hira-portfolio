@@ -76,7 +76,7 @@ export const projects = [
     detail: 'Full-stack app that detects chapters from the PDF\'s table of contents with a font-size heading fallback. Calls the LLM only for rows the user shortlists, keeping search instant and API usage low. Built with a React 18 frontend and Flask backend powered by PyMuPDF for PDF parsing.',
     stack: ['Python', 'Flask', 'PyMuPDF', 'React 18', 'Vite', 'Gemini API'],
     github: 'https://github.com/HIRA04IRSHAD/smartsearch-pdf',
-    color: 'var(--sun)',
+    color: '#f59e0b',
   },
   {
     name: 'Learner Success Prediction',
@@ -95,7 +95,7 @@ export const projects = [
     detail: 'Parses category, budget, brand and feature requirements from natural language queries. Ranks results with a custom deal-score engine that factors in discount percentage, user ratings and sentiment analysis. Flask backend with keyword-based NLP for intent parsing and Brave Search API for live product data.',
     stack: ['Python', 'Flask', 'JavaScript', 'HTML/CSS', 'Brave Search API', 'NLP'],
     github: 'https://github.com/HIRA04IRSHAD/ShoppingPro',
-    color: 'var(--disc)',
+    color: '#10b981',
   },
   {
     name: 'StudyDuel',
