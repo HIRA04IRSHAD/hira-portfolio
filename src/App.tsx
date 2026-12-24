@@ -431,11 +431,44 @@ function ProjectsSection() {
         ))}
       </div>
 
-      <div className={`expand-panel mt-4 ${openProject !== null ? 'open' : ''}`}>
-        <div className="expand-inner">
-          {openProject !== null && <ProjectDetail project={projects[openProject]} />}
+      {/* Project detail popup */}
+      {openProject !== null && (
+        <div className="tech-modal-overlay" onClick={() => setOpenProject(null)}>
+          <div className="tech-modal" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <span className="size-4 rounded-full" style={{background: projects[openProject].color, boxShadow: `0 0 16px ${projects[openProject].color}`}} />
+                <h3 className="font-display text-lg font-bold">{projects[openProject].name}</h3>
+              </div>
+              <button type="button" onClick={() => setOpenProject(null)}
+                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] transition-colors">
+                &times;
+              </button>
+            </div>
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--mute)] mb-3">{projects[openProject].tagline}</p>
+            <p className="text-[14px] leading-relaxed text-[var(--mute)] mb-5">{projects[openProject].detail}</p>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {projects[openProject].github && (
+                <a href={projects[openProject].github} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] border border-[var(--line)] px-4 py-2 text-[12px] font-medium hover:border-[var(--accent)]/30 transition-all">
+                  <GithubIcon className="size-3.5" /> Source Code
+                </a>
+              )}
+              {'live' in projects[openProject] && projects[openProject].live && (
+                <a href={projects[openProject].live} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:opacity-90">
+                  <ExternalIcon className="size-3" /> Live Demo
+                </a>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {projects[openProject].stack.map((t) => (
+                <span key={t} className="tech-pill !py-1 !px-3 !text-[11px]">{t}</span>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -488,25 +521,31 @@ function TechStackSection() {
         </div>
       </div>
 
-      {/* Side drawer */}
-      <div className={`drawer-overlay ${drawerCat ? 'open' : ''}`} onClick={() => setDrawerCat(null)} />
-      <div className={`side-drawer ${drawerCat ? 'open' : ''}`} data-lenis-prevent>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)]/90 px-6 py-4 backdrop-blur">
-          <h3 className="font-display text-lg font-bold">{drawerCat}</h3>
-          <button type="button" onClick={() => setDrawerCat(null)}
-            className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] transition-colors">
-            &times;
-          </button>
-        </div>
-        <div className="p-6 space-y-2">
-          {drawerCat && techStack[drawerCat]?.map((t) => (
-            <div key={t} className="tech-pill w-full !justify-start">
-              <span className="size-2 rounded-full bg-[var(--accent)]" />
-              {t}
+      {/* Popup modal */}
+      {drawerCat && (
+        <div className="tech-modal-overlay" onClick={() => setDrawerCat(null)}>
+          <div className="tech-modal" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xl text-[var(--accent)]">{catIcons[drawerCat] || '#'}</span>
+                <h3 className="font-display text-lg font-bold">{drawerCat}</h3>
+              </div>
+              <button type="button" onClick={() => setDrawerCat(null)}
+                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] transition-colors">
+                &times;
+              </button>
             </div>
-          ))}
+            <div className="flex flex-wrap gap-2">
+              {techStack[drawerCat]?.map((t) => (
+                <div key={t} className="tech-pill">
+                  <span className="size-2 rounded-full bg-[var(--accent)]" />
+                  {t}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
