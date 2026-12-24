@@ -243,7 +243,7 @@ function BentoAbout() {
           <div className="grid grid-cols-2 gap-4">
             {[
               {num: '12', label: 'Projects'},
-              {num: '4', label: 'Internships'},
+              {num: '6', label: 'Certifications'},
               {num: '25+', label: 'Repositories'},
               {num: '98', label: 'GCP Badges'},
             ].map((s) => (
