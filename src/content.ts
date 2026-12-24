@@ -54,9 +54,9 @@ export const aboutMe = {
     'QuizOff 2026: India\'s Biggest AI Quiz — CampusCrew / Unstop',
     'Inter School Programming Contest — Bareilly Sahodaya Schools Complex',
     'India-AI Impact Workshop — NIELIT, MeitY, Govt. of India',
-    'OSINT & Digital Footprint Workshop — InnovXus, Saranda House, IIT Madras BS',
+    'Tracing the Invisible: OSINT & Digital Footprint — Saranda House, IIT Madras BS × InnovXus',
     'Smart Science AI-Powered Innovation Workshop — MJPRU',
-    'AI & Innovation Sprints — Rajshree Institute / IIC',
+    'AI & Innovation Sprints — RIMT / Institution of Engineers (India) / IIC',
     'Kaggle: Python Coder, Community Competitor',
   ],
   certifications: [
